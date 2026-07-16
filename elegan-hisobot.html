@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Elegan Generator — Hisobot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A1428;
+    --bg-deep:#060D1C;
+    --panel:rgba(120,170,255,0.05);
+    --panel-solid:#101E3A;
+    --stroke:rgba(140,180,255,0.14);
+    --stroke-lit:rgba(160,195,255,0.3);
+
+    --gold:#FFC24D;
+    --gold2:#FF9440;
+    --cyan:#45D8F5;
+    --cyan2:#3D8BFF;
+    --green:#42F0A5;
+    --green2:#00C97B;
+    --pink:#FF6B96;
+    --violet:#A98DFF;
+
+    --text:#F2F6FF;
+    --muted:rgba(210,225,255,0.6);
+    --faint:rgba(200,215,255,0.38);
+
+    --mono:'JetBrains Mono', monospace;
+    --disp:'Unbounded', sans-serif;
+    --body:'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--body);}
+  body{
+    background:
+      radial-gradient(ellipse 70% 45% at 15% -5%, rgba(61,139,255,0.22), transparent),
+      radial-gradient(ellipse 55% 40% at 95% 8%, rgba(255,185,48,0.10), transparent),
+      radial-gradient(ellipse 80% 50% at 50% 115%, rgba(69,216,245,0.12), transparent),
+      linear-gradient(180deg, #0C1B38 0%, var(--bg) 40%, var(--bg-deep) 100%);
+    background-attachment:fixed;
+    min-height:100vh;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:28px 16px 80px;}
+
+  @keyframes rise{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:translateY(0);}}
+  @keyframes glowPulse{0%,100%{opacity:.75;}50%{opacity:1;}}
+  @keyframes shimmer{0%{background-position:-200% 0;}100%{background-position:200% 0;}}
+  .rise{animation:rise .55s cubic-bezier(.2,.8,.2,1) both;}
+
+  /* admin bar */
+  .adminbar{
+    display:none;align-items:center;justify-content:space-between;gap:10px;
+    margin-bottom:20px;padding:12px 14px;border-radius:14px;
+    background:rgba(255,194,77,0.08);border:1px solid rgba(255,194,77,0.3);
+  }
+  body.admin .adminbar{display:flex;}
+  .adminbar .at{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--gold);font-weight:700;}
+  .adminbar button{
+    background:linear-gradient(135deg,var(--gold),var(--gold2));border:none;border-radius:10px;
+    color:#241500;font-weight:700;font-size:12.5px;padding:10px 14px;cursor:pointer;
+    transition:transform .15s, box-shadow .2s;box-shadow:0 4px 16px rgba(255,150,50,.3);
+  }
+  .adminbar button:active{transform:scale(.96);}
+  .copied{font-size:11px;color:var(--green);font-weight:600;display:none;}
+
+  /* client-only / admin-only visibility */
+  .admin-only{display:none !important;}
+  body.admin .admin-only{display:block !important;}
+  body.admin .adminbar.admin-only{display:flex !important;}
+
+  header{margin-bottom:26px;}
+  .brandline{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--faint);text-transform:uppercase;}
+  .brandline .dot{display:flex;align-items:center;gap:7px;color:var(--green);}
+  .brandline .dot i{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:glowPulse 2s ease-in-out infinite;}
+  h1{
+    font-family:var(--disp);font-weight:800;font-size:clamp(26px,7.5vw,40px);
+    margin:0 0 8px;line-height:1.05;letter-spacing:-.01em;
+    background:linear-gradient(90deg,#fff 20%, var(--cyan) 45%, var(--gold) 70%, #fff 95%);
+    background-size:200% auto;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    animation:shimmer 6s linear infinite;
+  }
+  .tagline{color:var(--muted);font-size:14px;line-height:1.55;max-width:460px;}
+
+  .tabs{display:flex;gap:8px;margin:24px 0 22px;}
+  .tabs button{
+    flex:1;padding:13px 8px;border-radius:14px;cursor:pointer;
+    font-family:var(--body);font-weight:600;font-size:14px;
+    background:var(--panel);border:1px solid var(--stroke);color:var(--muted);
+    transition:all .25s cubic-bezier(.2,.8,.2,1);
+  }
+  .tabs button.active{
+    color:#08122A;background:linear-gradient(135deg,var(--cyan),var(--cyan2));
+    border-color:transparent;box-shadow:0 6px 26px rgba(61,160,255,0.4);
+    transform:translateY(-1px);
+  }
+  .tabs button:active{transform:scale(.97);}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .funnel{display:flex;flex-direction:column;align-items:center;gap:0;margin-bottom:10px;}
+  .fstage{
+    width:var(--w,100%);
+    border-radius:16px;padding:16px 18px;position:relative;
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    border:1px solid var(--stroke);background:var(--panel-solid);
+    transition:width .9s cubic-bezier(.2,.8,.2,1), opacity .5s;
+    min-width:210px;overflow:hidden;
+  }
+  .fstage::before{content:"";position:absolute;inset:0;opacity:.18;background:var(--grad);}
+  .fstage .fl{position:relative;}
+  .fstage .fl .name{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.02em;}
+  .fstage .fl .desc{font-size:10.5px;color:var(--faint);margin-top:2px;}
+  .fstage .fv{position:relative;font-family:var(--mono);font-weight:800;font-size:clamp(20px,6vw,28px);white-space:nowrap;}
+  .fstage .fv small{font-size:12px;font-weight:500;color:var(--muted);margin-left:3px;font-family:var(--body);}
+
+  .fstage.s-lead{--grad:linear-gradient(135deg,var(--cyan),var(--cyan2));border-color:rgba(69,216,245,.4);}
+  .fstage.s-lead .fv{color:var(--cyan);text-shadow:0 0 24px rgba(69,216,245,.55);}
+  .fstage.s-sale{--grad:linear-gradient(135deg,var(--violet),var(--pink));border-color:rgba(169,141,255,.4);}
+  .fstage.s-sale .fv{color:var(--violet);text-shadow:0 0 24px rgba(169,141,255,.55);}
+  .fstage.s-rev{--grad:linear-gradient(135deg,var(--green),var(--green2));border-color:rgba(66,240,165,.4);}
+  .fstage.s-rev .fv{color:var(--green);text-shadow:0 0 24px rgba(66,240,165,.55);}
+  .fstage.s-roas{--grad:linear-gradient(135deg,var(--gold),var(--gold2));border-color:rgba(255,194,77,.5);}
+  .fstage.s-roas .fv{color:var(--gold);text-shadow:0 0 28px rgba(255,194,77,.65);}
+
+  .fjoin{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0;}
+  .fjoin .line{width:2px;height:14px;background:linear-gradient(var(--stroke-lit),transparent);}
+  .fjoin .chip{
+    font-family:var(--mono);font-size:11px;font-weight:700;padding:4px 12px;border-radius:99px;
+    background:var(--panel-solid);border:1px solid var(--stroke);color:var(--muted);
+  }
+  .fjoin .chip b{color:var(--text);}
+
+  /* models */
+  .models{margin-top:22px;background:var(--panel);border:1px solid var(--stroke);border-radius:20px;padding:18px 16px;backdrop-filter:blur(8px);}
+  .models h3{margin:0 0 4px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;}
+  .models h3::before{content:"⚡";font-size:13px;}
+  .models .hint{font-size:11.5px;color:var(--faint);margin-bottom:12px;}
+  .mhead{display:grid;grid-template-columns:1fr 64px 92px 84px 28px;gap:8px;font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;padding-bottom:6px;}
+  body:not(.admin) .mhead{grid-template-columns:1fr 64px 92px 84px;}
+  .mrow{display:grid;grid-template-columns:1fr 64px 92px 84px 28px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--stroke);}
+  body:not(.admin) .mrow{grid-template-columns:1fr 64px 92px 84px;}
+  .mrow:last-of-type{border-bottom:none;}
+  .mrow input{
+    background:var(--panel-solid);border:1px solid var(--stroke);border-radius:10px;
+    color:var(--text);font-family:var(--mono);font-weight:700;font-size:13.5px;
+    padding:8px 9px;width:100%;outline:none;transition:border-color .2s;min-width:0;
+  }
+  .mrow input.mname{font-family:var(--body);font-weight:600;}
+  .mrow input:focus{border-color:var(--cyan);}
+  body:not(.admin) .mrow input{background:transparent;border-color:transparent;pointer-events:none;padding-left:0;}
+  .mrow .mtotal{font-family:var(--mono);font-weight:800;font-size:13.5px;color:var(--green);text-align:right;white-space:nowrap;}
+  .mrow .mdel{background:none;border:none;color:var(--faint);font-size:16px;cursor:pointer;padding:4px;transition:color .2s;}
+  .mrow .mdel:hover{color:var(--pink);}
+  body:not(.admin) .mdel{display:none;}
+  .madd{
+    margin-top:12px;width:100%;padding:11px;border-radius:12px;cursor:pointer;
+    background:transparent;border:1px dashed var(--stroke-lit);color:var(--muted);
+    font-weight:600;font-size:13px;transition:all .2s;
+  }
+  .madd:hover{border-color:var(--cyan);color:var(--cyan);}
+  body:not(.admin) .madd{display:none;}
+  .msum{display:flex;justify-content:space-between;margin-top:12px;padding-top:12px;border-top:1px solid var(--stroke);font-size:13px;font-weight:600;}
+  .msum .v{font-family:var(--mono);font-weight:800;color:var(--green);}
+
+  .sheet{margin-top:16px;background:var(--panel);border:1px solid var(--stroke);border-radius:20px;padding:18px 16px;backdrop-filter:blur(8px);}
+  .sheet h3{margin:0 0 4px;font-size:14px;font-weight:700;}
+  .sheet .hint{font-size:11.5px;color:var(--faint);margin-bottom:14px;}
+  .irow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px solid var(--stroke);}
+  .irow:last-child{border-bottom:none;}
+  .irow .il .t{font-size:13.5px;font-weight:600;}
+  .irow .il .d{font-size:11px;color:var(--faint);margin-top:1px;}
+  .irow input{
+    background:var(--panel-solid);border:1px solid var(--stroke);border-radius:12px;
+    color:var(--text);font-family:var(--mono);font-weight:700;font-size:17px;
+    padding:10px 12px;width:128px;text-align:right;outline:none;transition:border-color .2s, box-shadow .2s;
+  }
+  .irow input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(69,216,245,.15);}
+
+  .minis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+  .mini{background:var(--panel);border:1px solid var(--stroke);border-radius:16px;padding:14px;}
+  .mini .ml{font-size:11px;color:var(--faint);margin-bottom:6px;}
+  .mini .mv{font-family:var(--mono);font-weight:800;font-size:19px;}
+  .mini.m-gold .mv{color:var(--gold);}
+  .mini.m-cyan .mv{color:var(--cyan);}
+  .mini.m-pink .mv{color:var(--pink);}
+  .mini .mv small{font-size:11px;color:var(--muted);font-family:var(--body);font-weight:500;}
+
+  .note{font-size:11.5px;color:var(--faint);line-height:1.55;margin-top:16px;}
+
+  .basis{display:flex;gap:8px;margin-bottom:18px;}
+  .basis button{flex:1;padding:11px;border-radius:12px;background:var(--panel);border:1px solid var(--stroke);color:var(--muted);font-weight:600;font-size:13px;cursor:pointer;transition:all .2s;}
+  .basis button.active{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 18px rgba(69,216,245,.2);}
+
+  footer{margin-top:44px;text-align:center;font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase;}
+
+  @media (max-width:420px){
+    .mrow, .mhead{grid-template-columns:1fr 52px 78px 72px 24px;gap:6px;}
+    body:not(.admin) .mrow, body:not(.admin) .mhead{grid-template-columns:1fr 52px 78px 72px;}
+    .mrow input{font-size:12.5px;padding:7px 7px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important;transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="adminbar admin-only rise">
+    <span class="at">ADMIN REJIM</span>
+    <span class="copied" id="copied">✓ Nusxalandi</span>
+    <button id="sharebtn">Mijoz havolasini nusxalash</button>
+  </div>
+
+  <header class="rise">
+    <div class="brandline"><span>MARKETING HISOBOTI</span><span class="dot"><i></i>JONLI</span></div>
+    <h1>ELEGAN GENERATOR</h1>
+    <p class="tagline">Reklamadan kirgan qo'ng'iroqdan — pulgacha bo'lgan yo'l, bitta voronkada.</p>
+  </header>
+
+  <div class="tabs rise" style="animation-delay:.08s">
+    <button class="mtab active" data-m="jul">Iyul (1–15)</button>
+    <button class="mtab" data-m="jun">Iyun</button>
+    <button class="mtab" data-m="plan">Reja</button>
+  </div>
+
+  <div class="view active" id="v-jul"></div>
+  <div class="view" id="v-jun"></div>
+
+  <div class="view" id="v-plan">
+    <div class="basis">
+      <button class="bbtn active" data-b="jul">Iyul asosida</button>
+      <button class="bbtn" data-b="jun">Iyun asosida</button>
+    </div>
+    <div class="funnel" id="plan-funnel"></div>
+    <div class="sheet">
+      <h3>Byudjetni tanlang</h3>
+      <div class="hint">Shuncha sarflansa, taxminan nima kutish mumkin</div>
+      <div class="irow">
+        <div class="il"><div class="t">Rejalashtirilgan sarf</div><div class="d">keyingi davr uchun byudjet</div></div>
+        <input type="number" id="plan-spend" value="500" step="10">
+      </div>
+    </div>
+    <p class="note">Bu chiziqli taxmin — tanlangan oyning "1 mijoz narxi" va "o'rtacha chek" ko'rsatkichlaridan hisoblangan. Real natija mavsum va reklama sig'imiga qarab farq qiladi.</p>
+  </div>
+
+  <footer>ELEGAN GENERATOR · 2026</footer>
+</div>
+
+<script>
+/* ---------------- default data ---------------- */
+let store = {
+  jul: {
+    title:"Iyul (1–15)", spend:248.44, leads:168, days:15,
+    models:[
+      {name:"50 kW", qty:2, price:5800},
+      {name:"30 kW", qty:1, price:4800},
+      {name:"120 kW", qty:1, price:9500}
+    ]
+  },
+  jun: {
+    title:"Iyun", spend:425.44, leads:304, days:30,
+    models:[]
+  }
+};
+
+/* ---------------- mode: admin vs client ---------------- */
+/* Faylni to'g'ridan-to'g'ri ochsangiz = admin. #d=... bilan ochilsa = mijoz ko'rinishi. */
+function b64encode(str){ return btoa(unescape(encodeURIComponent(str))); }
+function b64decode(str){ return decodeURIComponent(escape(atob(str))); }
+
+let isAdmin = true;
+(function initMode(){
+  const h = location.hash;
+  if(h.startsWith('#d=')){
+    try{
+      store = JSON.parse(b64decode(h.slice(3)));
+      isAdmin = false;
+    }catch(e){ isAdmin = true; }
+  }
+  if(isAdmin) document.body.classList.add('admin');
+})();
+
+document.getElementById('sharebtn').addEventListener('click', ()=>{
+  const url = location.origin === 'null' || location.protocol === 'file:'
+    ? location.href.split('#')[0] + '#d=' + b64encode(JSON.stringify(store))
+    : location.href.split('#')[0] + '#d=' + b64encode(JSON.stringify(store));
+  const done = ()=>{
+    const c = document.getElementById('copied');
+    c.style.display='inline';
+    setTimeout(()=>c.style.display='none', 2500);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(done).catch(()=>{ prompt("Havolani nusxalang:", url); });
+  } else {
+    prompt("Havolani nusxalang:", url);
+  }
+});
+
+function fmt(n,d=0){ if(!isFinite(n)) return "0"; return n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function calc(m){
+  const sales = m.models.reduce((s,x)=>s+(x.qty||0),0);
+  const revenue = m.models.reduce((s,x)=>s+(x.qty||0)*(x.price||0),0);
+  return {
+    sales, revenue,
+    conv: m.leads>0 ? sales/m.leads*100 : 0,
+    roas: m.spend>0 ? revenue/m.spend : 0,
+    cac: sales>0 ? m.spend/sales : 0,
+    avg: sales>0 ? revenue/sales : 0,
+    dSpend: m.days>0 ? m.spend/m.days : 0,
+    dLeads: m.days>0 ? m.leads/m.days : 0
+  };
+}
+
+function countUpHTML(el, to, d, prefix, suffixHTML){
+  if(!el) return;
+  const dur = 900, start = performance.now();
+  function step(t){
+    const p = Math.min((t-start)/dur,1);
+    const e = 1-Math.pow(1-p,3);
+    el.innerHTML = prefix + fmt(to*e,d) + suffixHTML;
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+/* ---------------- month render ---------------- */
+function renderMonth(key){
+  const m = store[key];
+  const c = calc(m);
+  const el = document.getElementById('v-'+key);
+
+  const modelRows = m.models.map((x,i)=>`
+    <div class="mrow">
+      <input class="mname" data-i="${i}" data-f="name" value="${x.name}" ${isAdmin?'':'readonly tabindex="-1"'}>
+      <input type="number" data-i="${i}" data-f="qty" value="${x.qty}" step="1" min="0" ${isAdmin?'':'readonly tabindex="-1"'}>
+      <input type="number" data-i="${i}" data-f="price" value="${x.price}" step="50" min="0" ${isAdmin?'':'readonly tabindex="-1"'}>
+      <div class="mtotal">$${fmt(x.qty*x.price)}</div>
+      ${isAdmin?`<button class="mdel" data-i="${i}" title="o'chirish">×</button>`:''}
+    </div>`).join('');
+
+  el.innerHTML = `
+    <div class="funnel">
+      <div class="fstage s-lead" data-w="100%">
+        <div class="fl"><div class="name">Murojaatlar</div><div class="desc">reklamadan kelgan qo'ng'iroqlar</div></div>
+        <div class="fv" id="${key}-f-leads">0<small>ta</small></div>
+      </div>
+      <div class="fjoin"><div class="line"></div><div class="chip">sotuvga aylangani <b id="${key}-f-conv">0%</b></div><div class="line" style="transform:scaleY(-1)"></div></div>
+      <div class="fstage s-sale" data-w="78%">
+        <div class="fl"><div class="name">Sotuvlar</div><div class="desc">sotilgan generatorlar</div></div>
+        <div class="fv" id="${key}-f-sales">0<small>dona</small></div>
+      </div>
+      <div class="fjoin"><div class="line"></div><div class="chip">o'rtacha chek <b id="${key}-f-avg">$0</b></div><div class="line" style="transform:scaleY(-1)"></div></div>
+      <div class="fstage s-rev" data-w="60%">
+        <div class="fl"><div class="name">Daromad</div><div class="desc">sotuvdan tushgan pul</div></div>
+        <div class="fv" id="${key}-f-rev">$0</div>
+      </div>
+      <div class="fjoin"><div class="line"></div><div class="chip">reklama sarfi: <b id="${key}-f-spent">$0</b></div><div class="line" style="transform:scaleY(-1)"></div></div>
+      <div class="fstage s-roas" data-w="46%">
+        <div class="fl"><div class="name">Qaytim (ROAS)</div><div class="desc">har 1$ reklama necha $ olib keldi</div></div>
+        <div class="fv" id="${key}-f-roas">×0</div>
+      </div>
+    </div>
+
+    ${c.sales===0 ? `<p class="note" style="text-align:center">Bu davrda sotuv hali yakunlanmagan — mijozlar qarori odatda 1 oydan uzoq davom etadi.</p>` : ``}
+
+    <div class="models">
+      <h3>Sotilgan generatorlar</h3>
+      ${isAdmin?`<div class="hint">Model, soni va narxini yozing — jami savdo va voronka avtomatik hisoblanadi</div>`:``}
+      <div class="mhead"><span>Model</span><span>Soni</span><span>Narxi $</span><span style="text-align:right">Jami</span>${isAdmin?'<span></span>':''}</div>
+      ${modelRows || `<p class="note" style="margin:6px 0 2px">Bu davrda sotuv qayd etilmagan.</p>`}
+      ${isAdmin?`<button class="madd" data-k="${key}">+ Model qo'shish</button>`:''}
+      <div class="msum"><span>Jami savdo</span><span class="v">$${fmt(c.revenue)} · ${c.sales} dona</span></div>
+    </div>
+
+    <div class="minis">
+      <div class="mini m-gold"><div class="ml">Kunlik o'rtacha sarf</div><div class="mv" id="${key}-m-dspend">$0<small>/kun</small></div></div>
+      <div class="mini m-cyan"><div class="ml">Kunlik o'rtacha murojaat</div><div class="mv" id="${key}-m-dleads">0<small> ta/kun</small></div></div>
+      <div class="mini m-pink"><div class="ml">1 mijoz jalb narxi</div><div class="mv" id="${key}-m-cac">$0</div></div>
+      <div class="mini m-gold"><div class="ml">Davr</div><div class="mv">${m.days}<small> kun</small></div></div>
+    </div>
+
+    <div class="sheet admin-only">
+      <h3>Reklama raqamlari</h3>
+      <div class="hint">O'zgartirsangiz — voronka qayta hisoblanadi</div>
+      <div class="irow"><div class="il"><div class="t">Jami sarf ($)</div><div class="d">reklamaga ketgan pul</div></div><input type="number" data-k="${key}" data-f="spend" value="${m.spend}" step="0.01"></div>
+      <div class="irow"><div class="il"><div class="t">Murojaatlar (ta)</div><div class="d">qo'ng'iroqlar soni</div></div><input type="number" data-k="${key}" data-f="leads" value="${m.leads}" step="1"></div>
+      <div class="irow"><div class="il"><div class="t">Davr (kun)</div><div class="d">hisobot davri</div></div><input type="number" data-k="${key}" data-f="days" value="${m.days}" step="1"></div>
+    </div>
+  `;
+
+  if(isAdmin){
+    el.querySelectorAll('.sheet input').forEach(inp=>{
+      inp.addEventListener('input', ()=>{
+        store[inp.dataset.k][inp.dataset.f] = parseFloat(inp.value)||0;
+        animateMonth(inp.dataset.k, false);
+      });
+    });
+    el.querySelectorAll('.mrow input').forEach(inp=>{
+      inp.addEventListener('input', ()=>{
+        const i = +inp.dataset.i, f = inp.dataset.f;
+        store[key].models[i][f] = f==='name' ? inp.value : (parseFloat(inp.value)||0);
+        const row = inp.closest('.mrow');
+        const x = store[key].models[i];
+        row.querySelector('.mtotal').textContent = '$'+fmt((x.qty||0)*(x.price||0));
+        const cc = calc(store[key]);
+        el.querySelector('.msum .v').textContent = '$'+fmt(cc.revenue)+' · '+cc.sales+' dona';
+        animateMonth(key, false);
+      });
+    });
+    el.querySelectorAll('.mdel').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        store[key].models.splice(+btn.dataset.i,1);
+        renderMonth(key);
+      });
+    });
+    const addBtn = el.querySelector('.madd');
+    if(addBtn) addBtn.addEventListener('click', ()=>{
+      store[key].models.push({name:"", qty:1, price:0});
+      renderMonth(key);
+      const rows = el.querySelectorAll('.mrow .mname');
+      if(rows.length) rows[rows.length-1].focus();
+    });
+  }
+
+  animateMonth(key, true);
+}
+
+function animateMonth(key, withFunnelGrow){
+  const m = store[key];
+  const c = calc(m);
+  const g = id=>document.getElementById(key+'-'+id);
+  if(!g('f-leads')) return;
+
+  countUpHTML(g('f-leads'), m.leads, 0, "", "<small>ta</small>");
+  countUpHTML(g('f-sales'), c.sales, 0, "", "<small>dona</small>");
+  countUpHTML(g('f-rev'), c.revenue, 0, "$", "");
+  countUpHTML(g('f-roas'), c.roas, 1, "×", "");
+  g('f-conv').textContent = fmt(c.conv,2)+"%";
+  g('f-avg').textContent = "$"+fmt(c.avg,0);
+  g('f-spent').textContent = "$"+fmt(m.spend,2);
+  countUpHTML(g('m-dspend'), c.dSpend, 2, "$", "<small>/kun</small>");
+  countUpHTML(g('m-dleads'), c.dLeads, 1, "", "<small> ta/kun</small>");
+  countUpHTML(g('m-cac'), c.cac, 2, "$", "");
+
+  if(withFunnelGrow){
+    const stages = document.querySelectorAll('#v-'+key+' .fstage');
+    stages.forEach((s,i)=>{
+      s.style.width='210px'; s.style.opacity='0';
+      setTimeout(()=>{ s.style.opacity='1'; s.style.width=s.dataset.w; }, 80 + i*140);
+    });
+  }
+}
+
+/* ---------------- plan ---------------- */
+let basis='jul';
+function renderPlan(){
+  const b = store[basis];
+  const cb = calc(b);
+  const planSpend = parseFloat(document.getElementById('plan-spend').value)||0;
+  const expSales = cb.cac>0 ? planSpend/cb.cac : 0;
+  const expRev = expSales*cb.avg;
+  const expRoas = planSpend>0 ? expRev/planSpend : 0;
+
+  const f = document.getElementById('plan-funnel');
+  f.innerHTML = `
+    <div class="fstage s-roas" data-w="100%">
+      <div class="fl"><div class="name">Byudjet</div><div class="desc">rejalashtirilgan sarf</div></div>
+      <div class="fv" id="p-spend">$0</div>
+    </div>
+    <div class="fjoin"><div class="line"></div><div class="chip">÷ 1 mijoz jalb narxi <b>$${fmt(cb.cac,2)}</b></div><div class="line" style="transform:scaleY(-1)"></div></div>
+    <div class="fstage s-sale" data-w="78%">
+      <div class="fl"><div class="name">Kutilayotgan sotuv</div><div class="desc">taxminiy dona</div></div>
+      <div class="fv" id="p-sales">0</div>
+    </div>
+    <div class="fjoin"><div class="line"></div><div class="chip">× o'rtacha chek <b>$${fmt(cb.avg,0)}</b></div><div class="line" style="transform:scaleY(-1)"></div></div>
+    <div class="fstage s-rev" data-w="60%">
+      <div class="fl"><div class="name">Kutilayotgan daromad</div><div class="desc">taxminiy tushum</div></div>
+      <div class="fv" id="p-rev">$0</div>
+    </div>
+    <div class="fjoin"><div class="line"></div><div class="chip">÷ byudjet</div><div class="line" style="transform:scaleY(-1)"></div></div>
+    <div class="fstage s-lead" data-w="46%">
+      <div class="fl"><div class="name">Kutilayotgan qaytim</div><div class="desc">har 1$ qaytimi</div></div>
+      <div class="fv" id="p-roas">×0</div>
+    </div>
+  `;
+  countUpHTML(document.getElementById('p-spend'), planSpend, 0, "$", "");
+  countUpHTML(document.getElementById('p-sales'), expSales, 1, "", "<small> dona</small>");
+  countUpHTML(document.getElementById('p-rev'), expRev, 0, "$", "");
+  countUpHTML(document.getElementById('p-roas'), expRoas, 1, "×", "");
+
+  f.querySelectorAll('.fstage').forEach((s,i)=>{
+    s.style.width='210px'; s.style.opacity='0';
+    setTimeout(()=>{ s.style.opacity='1'; s.style.width=s.dataset.w; }, 80 + i*140);
+  });
+}
+document.getElementById('plan-spend').addEventListener('input', renderPlan);
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll('.mtab').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.mtab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    const key = btn.dataset.m;
+    document.getElementById('v-'+key).classList.add('active');
+    if(key==='plan') renderPlan(); else renderMonth(key);
+  });
+});
+document.querySelectorAll('.bbtn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.bbtn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    basis = btn.dataset.b;
+    renderPlan();
+  });
+});
+
+renderMonth('jul');
+</script>
+</body>
+</html>
